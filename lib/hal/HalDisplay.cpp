@@ -11,6 +11,12 @@ HalDisplay::HalDisplay() : einkDisplay(EPD_SCLK, EPD_MOSI, EPD_CS, EPD_DC, EPD_R
 HalDisplay::~HalDisplay() {}
 
 void HalDisplay::begin() {
+  // X3 panel is 792x528 (UC8279-class) vs X4's 800x480. The SDK's EInkDisplay
+  // carries full X3 support (geometry, LUTs, sync policy) but must be told
+  // before begin(). Mirrors CrossPoint's HalDisplay::begin().
+  if (gpio.deviceIsX3()) {
+    einkDisplay.setDisplayX3();
+  }
   einkDisplay.begin();
 }
 
@@ -62,10 +68,13 @@ void HalDisplay::cleanupGrayscaleBuffers(const uint8_t* bwBuffer) { einkDisplay.
 
 void HalDisplay::displayGrayBuffer(bool turnOffScreen) { einkDisplay.displayGrayBuffer(turnOffScreen); }
 
-uint16_t HalDisplay::getDisplayWidth() const { return EInkDisplay::DISPLAY_WIDTH; }
+// Runtime geometry: on X3 the panel is 792x528, so these must come from the
+// driver instance (set via setDisplayX3()), not the X4 compile-time constants.
+// GfxRenderer::begin() reads these right after HalDisplay::begin().
+uint16_t HalDisplay::getDisplayWidth() const { return einkDisplay.getDisplayWidth(); }
 
-uint16_t HalDisplay::getDisplayHeight() const { return EInkDisplay::DISPLAY_HEIGHT; }
+uint16_t HalDisplay::getDisplayHeight() const { return einkDisplay.getDisplayHeight(); }
 
-uint16_t HalDisplay::getDisplayWidthBytes() const { return EInkDisplay::DISPLAY_WIDTH_BYTES; }
+uint16_t HalDisplay::getDisplayWidthBytes() const { return einkDisplay.getDisplayWidthBytes(); }
 
-uint32_t HalDisplay::getBufferSize() const { return EInkDisplay::BUFFER_SIZE; }
+uint32_t HalDisplay::getBufferSize() const { return einkDisplay.getBufferSize(); }
